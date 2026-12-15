@@ -81,9 +81,9 @@
 ### 方式一：下载 ZIP（推荐）
 
 1. 打开 [Releases 页面](https://github.com/ch2015926/foreign-trade-doc-generator/releases/latest)。
-2. 下载 `外贸单据生成器-v2.0.zip`。
-3. 解压到任意目录。
-4. 双击 `index.html`，用浏览器打开即可使用。
+2. 下载 `foreign-trade-doc-generator-v2.0.zip`。
+3. 解压到任意目录，得到 `外贸单据生成器/` 文件夹。
+4. 双击其中的 `index.html`，用浏览器打开即可使用。
 
 > **请先解压再打开。** 不要直接在压缩包里双击 HTML；压缩包内无法正确加载 `assets/` 目录，PDF 下载和保存图片会失败。
 
