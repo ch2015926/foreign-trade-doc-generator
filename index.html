@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="免费开源的纯本地外贸单据生成器：支持商业发票、形式发票、报价单、装箱单、采购订单、报关单、订舱委托书、报关委托书、外贸合同，A4 预览并导出 PDF。">
+<title>外贸单据生成器 v2 · 发票 / 形式发票 / 报价单 / 装箱单 / 采购订单</title>
+<meta name="description" content="外贸单据生成器：一次填写，生成商业发票、形式发票、报价单、装箱单、采购订单、报关单、订舱委托书、报关委托书、外贸合同，直接下载 A4 PDF；免登录，数据只存本机浏览器。">
+<style>
+:root{--ink:#111827;--muted:#6b7280;--line:#d1d5db;--line2:#9ca3af;--brand:#0f766e;--brand-2:#115e59;--soft:#f0fdfa;--bg:#eef2f7}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+.toolbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.toolbar .brand{font-weight:700;color:var(--brand);margin-right:6px;white-space:nowrap}
+.tabs{display:flex;background:#f3f4f6;border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;padding:7px 12px;border-radius:7px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.spacer{flex:1}
+button.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+button.btn:hover{border-color:var(--line2)}
+button.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+button.btn.primary:hover{background:var(--brand-2)}
+button.btn.ghost{background:transparent}
+button.btn.small{padding:5px 9px;font-size:12px}
+.hint{font-size:12px;color:var(--muted)}
+.editor{max-width:1180px;margin:16px auto 24px;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:14px;color:var(--brand)}
+.grid{display:grid;gap:10px 14px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.g4{grid-template-columns:repeat(4,1fr)}
+label.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+label.fld input,label.fld textarea,label.fld select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:13px;color:var(--ink);background:#fff;width:100%}
+label.fld textarea{resize:vertical;min-height:52px}
+label.fld input:focus,label.fld textarea:focus{outline:2px solid #99f6e4;border-color:var(--brand)}
+.items-editor{overflow-x:auto}
+.items-editor table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:720px}
+.items-editor th{text-align:left;color:var(--muted);font-weight:600;padding:6px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+.items-editor td{padding:5px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.items-editor input,.items-editor textarea{width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 7px;font:inherit;font-size:12.5px}
+.items-editor input.num{text-align:right}
+.mini{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 7px;font-size:12px;cursor:pointer}
+.mini.del{color:#b91c1c}
+.add-row{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.notice{font-size:12px;color:var(--muted);margin:6px 0 0}
+.rowline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rowline select,.rowline input{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;background:#fff}
+.lib-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.lib-row:last-child{margin-bottom:0}
+.conv-out{font-weight:700;color:var(--brand)}
+body[data-doc="packing"] .money-only{display:none!important}
+body[data-doc="quotation"] .bank-fields,body[data-doc="po"] .bank-fields,body[data-doc="packing"] .bank-fields{display:none!important}
+body[data-doc="packing"] .bank-fields{display:none}
+.packing-only{display:none}
+body[data-doc="packing"] .packing-only{display:flex}
+.purchase-note{display:none}
+body[data-doc="po"] .purchase-note{display:flex}
+.sigimg{max-height:22mm;max-width:42mm;display:block;margin-top:2mm}
+.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}
+.wm span{font-size:64pt;color:rgba(0,0,0,.06);transform:rotate(-28deg);font-weight:800;letter-spacing:6px;white-space:nowrap}
+.paper{position:relative}
+
+/* ============ A4 纸张 ============ */
+.preview{max-width:1180px;margin:0 auto 40px;padding:0 16px}
+.paper-wrap{display:flex;justify-content:center}
+.paper{width:210mm;min-height:297mm;background:#fff;color:#000;padding:14mm;box-shadow:0 10px 40px rgba(15,23,42,.18);font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;font-size:10.5pt;line-height:1.42}
+.doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}
+.seller .co{font-size:15pt;font-weight:700;letter-spacing:.2px}
+.seller .addr{font-size:8.6pt;line-height:1.35;margin-top:4px;white-space:pre-line;color:#111}
+.doc-title{text-align:right}
+.doc-title h1{margin:0;font-size:15pt;letter-spacing:1.6px;text-transform:uppercase;white-space:nowrap}
+.doc-title .no{font-size:9pt;margin-top:6px;white-space:pre-line}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-bottom:10px}
+.party{border:1px solid #000;padding:6px 8px;font-size:9pt;min-height:74px}
+.party .lbl{font-size:7.5pt;letter-spacing:.8px;color:#333;text-transform:uppercase;margin-bottom:3px}
+.party .name{font-weight:700;font-size:10pt}
+.party .val{white-space:pre-line;line-height:1.38}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;font-size:9pt;margin-bottom:10px}
+.fields .row{display:flex;gap:6px;border-bottom:1px dotted #cbd5e1;padding:2px 0}
+.fields .k{color:#374151;white-space:nowrap}
+.fields .v{font-weight:600;white-space:pre-line}
+.fields .full{grid-column:1 / -1}
+table.lines{width:100%;border-collapse:collapse;font-size:9pt;margin:6px 0 0}
+table.lines th{border-top:1.4px solid #000;border-bottom:1.4px solid #000;padding:5px;text-align:left;font-size:8.2pt;text-transform:uppercase;letter-spacing:.4px}
+table.lines td{border-bottom:.6px solid #999;padding:5px;vertical-align:top}
+table.lines td.num,table.lines th.num{text-align:right;white-space:nowrap}
+table.lines td.c,table.lines th.c{text-align:center;white-space:nowrap}
+.desc{white-space:pre-line}
+.totals{margin-top:8px;display:flex;justify-content:flex-end}
+.totals table{border-collapse:collapse;font-size:9pt;min-width:64mm}
+.totals td{padding:4px 8px}
+.totals td.k{color:#374151;text-align:right}
+.totals td.v{text-align:right;font-weight:600;white-space:nowrap;min-width:28mm}
+.totals tr.grand td{border-top:1.4px solid #000;font-size:11pt;font-weight:700;padding-top:6px}
+.words{margin-top:6px;font-size:8.8pt;border:1px solid #000;padding:5px 8px;background:#fafafa}
+.bank{margin-top:10px;border:1px solid #000;padding:6px 8px;font-size:8.8pt;white-space:pre-line}
+.bank .lbl{font-size:7.5pt;letter-spacing:.8px;text-transform:uppercase;font-weight:700;margin-bottom:2px}
+.foot{margin-top:12px;display:grid;grid-template-columns:1.4fr .8fr;gap:14px;font-size:8.8pt}
+.notes{white-space:pre-line;line-height:1.45}
+.sign{border:1px solid #000;min-height:24mm;padding:6px 8px;position:relative}
+.sign .lbl{font-size:7.5pt;letter-spacing:.8px;text-transform:uppercase;color:#333}
+.sign .co{margin-top:8mm;font-weight:700;font-size:8.8pt;white-space:pre-line}
+.sign .stamp{position:absolute;right:8px;bottom:8px;color:#9ca3af;font-size:8pt}
+.declaration{margin-top:10px;font-size:8.2pt;color:#111;line-height:1.4}
+.pager{display:flex;justify-content:space-between;font-size:8pt;color:#6b7280;margin-top:8px}
+.packgrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;font-size:9pt;margin-bottom:10px}
+.packgrid .row{display:flex;gap:6px;border-bottom:1px dotted #cbd5e1;padding:2px 0}
+.packgrid .k{color:#374151;white-space:nowrap}
+.packgrid .v{font-weight:600;white-space:pre-line}
+
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  .toolbar,.editor,.preview>.hint,.no-print{display:none!important}
+  .preview{max-width:none;margin:0;padding:0}
+  .paper-wrap{display:block}
+  .paper{width:auto;min-height:0;box-shadow:none;margin:0;padding:0;page-break-after:avoid}
+  .paper{font-size:9.4pt;line-height:1.34}
+  .seller .co{font-size:13.5pt}
+  .doc-title h1{font-size:14pt}
+  .doc-head{padding-bottom:6px;margin-bottom:8px}
+  .party{min-height:0;padding:5px 7px;font-size:8.6pt}
+  .meta{margin-bottom:8px}
+  .fields,.packgrid{margin-bottom:7px;font-size:8.5pt;gap:2px 14px}
+  table.lines{font-size:8.4pt;margin-top:4px}
+  table.lines th{padding:4px;font-size:7.8pt}
+  table.lines td{padding:3.5px 4px}
+  .totals{margin-top:6px}
+  .totals table{font-size:8.4pt}
+  .totals td{padding:2.5px 7px}
+  .words{margin-top:5px;font-size:8.2pt;padding:4px 7px}
+  .bank{margin-top:7px;padding:5px 7px;font-size:8.1pt}
+  .foot{margin-top:7px;font-size:8.1pt}
+  .sign{min-height:22mm}
+  .declaration{margin-top:6px;font-size:7.7pt}
+  .pager{margin-top:6px;font-size:7.6pt}
+  table.lines tr{page-break-inside:avoid}
+  thead{display:table-header-group}
+  .doc-head,.sign,.totals,.words,.bank{page-break-inside:avoid}
+}
+@media screen and (max-width:1100px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}}
+@media screen and (max-width:760px){
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .paper{width:100%;min-height:auto;padding:14px}
+  .doc-head{flex-direction:column;gap:8px}
+  .doc-title{text-align:left}
+  .meta,.fields,.packgrid,.foot{grid-template-columns:1fr}
+}
+
+/* ===== 直接下载 PDF 时的紧凑排版（等效 @media print，作用在 .pdfmode） ===== */
+.paper.pdfmode{width:190mm!important;min-height:0!important;padding:0!important;font-size:9.4pt!important;line-height:1.34!important}
+.paper.pdfmode .seller .co{font-size:13.5pt}
+.paper.pdfmode .doc-title h1{font-size:14pt}
+.paper.pdfmode .doc-head{padding-bottom:6px;margin-bottom:8px}
+.paper.pdfmode .party{min-height:0;padding:5px 7px;font-size:8.6pt}
+.paper.pdfmode .meta{margin-bottom:8px}
+.paper.pdfmode .fields,.paper.pdfmode .packgrid{margin-bottom:7px;font-size:8.5pt;gap:2px 14px}
+.paper.pdfmode table.lines{font-size:8.4pt;margin-top:4px}
+.paper.pdfmode table.lines th{padding:4px;font-size:7.8pt}
+.paper.pdfmode table.lines td{padding:3.5px 4px}
+.paper.pdfmode .totals{margin-top:6px}
+.paper.pdfmode .totals table{font-size:8.4pt}
+.paper.pdfmode .totals td{padding:2.5px 7px}
+.paper.pdfmode .words{margin-top:5px;font-size:8.2pt;padding:4px 7px}
+.paper.pdfmode .bank{margin-top:7px;padding:5px 7px;font-size:8.1pt}
+.paper.pdfmode .foot{margin-top:7px;font-size:8.1pt}
+.paper.pdfmode .sign{min-height:22mm}
+.paper.pdfmode .declaration{margin-top:6px;font-size:7.7pt}
+.paper.pdfmode .pager{margin-top:6px;font-size:7.6pt}
+.paper.pdfmode .custom-body{font-size:7.6pt}
+.paper.pdfmode .custom-body .sec{padding:5px 7px;margin-bottom:6px}
+.paper.pdfmode .dual-sign .box{min-height:18mm}
+.paper.pdfmode.long-title .doc-title h1{font-size:10pt;white-space:normal;line-height:1.3;max-width:95mm;margin-left:auto}
+
+/* ===== 报关单专用 ===== */
+body[data-doc="customs"] .money-only{display:none!important}
+.customs-only{display:none}
+body[data-doc="customs"] .customs-only{display:block}
+body[data-doc="customs"] .packing-only{display:none!important}
+.paper.customs .fields{grid-template-columns:repeat(4,1fr);gap:1px 10px;font-size:8pt}
+.paper.customs .fields .row{border-bottom:1px dotted #bbb;padding:1.5px 0}
+.paper.customs .doc-title h1{font-size:11pt;white-space:nowrap;letter-spacing:0}
+.paper.customs .seller .co{font-size:12.5pt}
+.paper.customs table.lines{font-size:7.6pt}
+.paper.customs table.lines th{font-size:7pt;padding:3px 2px}
+.paper.customs table.lines td{padding:3px 2px}
+.paper.customs .party .name{font-size:9pt}
+.paper.customs .foot{grid-template-columns:1.6fr .8fr}
+@media print{
+  .paper.customs{font-size:8pt}
+  .paper.customs .fields{font-size:7.4pt}
+  .paper.customs table.lines{font-size:7pt}
+  .paper.customs table.lines th,.paper.customs table.lines td{padding:2.4px 2px}
+}
+
+/* ===== 订舱 / 报关委托 / 合同 ===== */
+body[data-doc="booking"] .money-only,body[data-doc="authorize"] .money-only{display:none!important}
+body[data-doc="booking"] .bank-fields,body[data-doc="authorize"] .bank-fields,body[data-doc="contract"] .bank-fields{display:none!important}
+body[data-doc="booking"] .packing-only,body[data-doc="authorize"] .packing-only,body[data-doc="contract"] .packing-only{display:none!important}
+.custom-body{margin:8px 0 4px;font-size:8.6pt;line-height:1.5}
+.custom-body .sec{border:1px solid #000;padding:7px 9px;margin-bottom:8px}
+.custom-body .sec h4{margin:0 0 5px;font-size:8.4pt;letter-spacing:.5px;text-transform:uppercase}
+.custom-body .clause{margin:0 0 4px;text-align:justify}
+.custom-body .clause b{font-weight:700}
+.dual-sign{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+.dual-sign .box{border:1px solid #000;min-height:20mm;padding:5px 8px;font-size:8.4pt}
+.dual-sign .box .lbl{font-size:7pt;letter-spacing:.6px;color:#333;text-transform:uppercase}
+.dual-sign .box .co{margin-top:8mm;font-weight:700;white-space:pre-line}
+.booking-only,.authorize-only,.contract-only{display:none}
+body[data-doc="booking"] .booking-only,
+body[data-doc="authorize"] .authorize-only,
+body[data-doc="contract"] .contract-only{display:block}
+body[data-doc="authorize"] .sign,body[data-doc="contract"] .sign{display:none!important}
+.paper.long-title .doc-title h1{font-size:11pt;white-space:normal;letter-spacing:.5px;line-height:1.3;max-width:95mm;margin-left:auto}
+.paper.long-title .doc-head{align-items:flex-start}
+@media print{
+  .paper.long-title .doc-title h1{font-size:10pt}
+  .custom-body{font-size:7.6pt}
+  .custom-body .sec{padding:5px 7px;margin-bottom:6px}
+  .dual-sign .box{min-height:18mm}
+}
+
+/* ===== 工作台布局：左表单（折叠）+ 右预览（吸附） ===== */
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) 480px;gap:18px;align-items:start;max-width:1320px;margin:16px auto 30px;padding:0 16px}
+.workbench .editor{max-width:none;margin:0;padding:0}
+.preview-side{position:sticky;top:68px}
+.preview-side .preview{max-width:none;margin:0;padding:0}
+.preview-side .paper-wrap{justify-content:flex-start}
+.preview-side .paper{zoom:.6}
+.side-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.side-actions button{border-radius:10px;padding:11px 8px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
+.side-actions .dl{background:var(--brand);border:1px solid var(--brand);color:#fff}
+.side-actions .pr{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.preview-side .hint{font-size:11.5px;text-align:left;margin:8px 0 0}
+#formCards .card h3{cursor:pointer;display:flex;align-items:center;gap:8px;margin-bottom:0}
+#formCards .card h3::after{content:"▾";margin-left:auto;color:#94a3b8;font-size:12px;transition:.15s}
+#formCards .card.collapsed h3::after{content:"▸"}
+#formCards .card.collapsed > *:not(h3){display:none!important}
+#formCards .card{padding:14px 16px}
+#formCards .card:not(.collapsed) h3{margin-bottom:12px}
+.preview-side .paper.pdfmode{zoom:1!important}
+@media(max-width:1180px){
+  .workbench{grid-template-columns:1fr}
+  .preview-side{position:static}
+  .preview-side .paper{zoom:.9}
+  .side-actions{max-width:520px}
+}
+@media(max-width:700px){.preview-side .paper{zoom:.72}}
+@media print{
+  .workbench{display:block!important;max-width:none;margin:0;padding:0}
+  .preview-side{position:static!important}
+  .preview-side .paper{zoom:1!important}
+  .side-actions,.preview-side .hint{display:none!important}
+}
+
+/* ===== 底部使用说明 ===== */
+.tool-info{max-width:1320px;margin:30px auto 44px;padding:0 16px}
+.ti-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin-bottom:16px}
+.ti-card h2{font-size:19px;margin:0 0 4px}
+.ti-sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.ti-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ti-step{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:15px 17px}
+.ti-step i{display:flex;width:26px;height:26px;border-radius:8px;background:var(--brand);color:#fff;font-style:normal;font-weight:800;font-size:12px;align-items:center;justify-content:center;margin-bottom:9px}
+.ti-step b{font-size:14.5px}
+.ti-step p{font-size:12.5px;color:var(--muted);margin:4px 0 0;line-height:1.6}
+.ti-docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ti-doc{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ti-doc b{font-size:13.5px}
+.ti-doc span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.ti-doc em{font-style:normal;font-size:11px;color:#0f766e;background:#ecfdf5;border-radius:6px;padding:1px 7px;margin-left:6px}
+.ti-faq details{border-bottom:1px solid var(--line);padding:12px 0}
+.ti-faq details:last-child{border-bottom:0}
+.ti-faq summary{font-size:14px;font-weight:600;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.ti-faq summary::-webkit-details-marker{display:none}
+.ti-faq summary::after{content:"+";margin-left:auto;color:#94a3b8;font-weight:400}
+.ti-faq details[open] summary::after{content:"−"}
+.ti-faq p{font-size:13px;color:#475569;margin:8px 0 0;line-height:1.7}
+.ti-rel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ti-link{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-decoration:none;color:inherit}
+.ti-link:hover{border-color:var(--brand)}
+.ti-link b{font-size:14px}
+.ti-link span{font-size:12.5px;color:var(--brand);font-weight:700;margin-top:4px}
+@media(max-width:900px){.ti-steps,.ti-docs,.ti-rel{grid-template-columns:1fr}}
+@media print{.tool-info{display:none!important}}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "数据会上传到服务器吗？", "acceptedAnswer": {"@type": "Answer", "text": "不会。所有计算与 PDF 生成都在浏览器本地完成，草稿和常用资料只存在本机浏览器，换电脑或清缓存会丢失。"}}, {"@type": "Question", "name": "「直接下载 PDF」和「打印 / 另存为 PDF」有什么区别？", "acceptedAnswer": {"@type": "Answer", "text": "直接下载是图片版 PDF，排版固定，约 120–500KB；打印版是文字版 PDF，文字可复制可搜索，约 120–210KB。两种排版一致。"}}, {"@type": "Question", "name": "报关单能直接拿去报关吗？", "acceptedAnswer": {"@type": "Answer", "text": "不能。本模板用于资料整理与报关行沟通，正式申报以中国国际贸易单一窗口或报关行回执数据为准，监管方式、征免性质与商品编号需按实际货物核对。"}}, {"@type": "Question", "name": "为什么外贸合同是 2 页？", "acceptedAnswer": {"@type": "Answer", "text": "合同包含 13 条条款与双方签章区，内容较多，2 页属正常；其余 8 种单据均为 1 页 A4。"}}, {"@type": "Question", "name": "手机能用吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以。手机端表单自动单列、预览在下方；正式制作建议用电脑 Chrome 或 Edge，操作更方便。"}}]}</script>
+</head>
+<body data-doc="commercial">
+
+<div class="toolbar no-print">
+  <span class="brand">外贸单据生成器 <small style="color:#94a3b8;font-weight:400">v2</small></span>
+  <div class="tabs" id="tabs">
+    <button data-doc="commercial">商业发票</button>
+    <button data-doc="proforma">形式发票</button>
+    <button data-doc="quotation">报价单</button>
+    <button data-doc="packing">装箱单</button>
+    <button data-doc="po">采购订单</button>
+    <button data-doc="customs">报关单</button>
+    <button data-doc="booking">订舱委托书</button>
+    <button data-doc="authorize">报关委托书</button>
+    <button data-doc="contract">外贸合同</button>
+  </div>
+  <span class="spacer"></span>
+  <button class="btn" id="btnSample">载入示例</button>
+  <button class="btn" id="btnNewNo">新编号</button>
+  <button class="btn" id="btnSaveDraft">存草稿</button>
+  <button class="btn" id="btnDrafts">草稿管理</button>
+  <button class="btn ghost" id="btnClear">清空</button>
+  <button class="btn primary" id="btnDownload">直接下载 PDF</button>
+  <button class="btn" id="btnPdf">打印 / 另存为 PDF</button>
+</div>
+
+<div class="editor no-print">
+  <p class="hint" id="tip">填完信息 → 点「直接下载 PDF」可直接得到文件；或点「打印 / 另存为 PDF」用浏览器打印。A4 单页排版，所有数据只存本机。</p>
+</div>
+
+<div class="workbench">
+<div class="editor no-print" id="formCards">
+
+  <div class="card">
+    <h3>① 单据信息</h3>
+    <div class="grid g4">
+      <label class="fld">单据编号<input id="docNo" placeholder="INV-20261208-01"></label>
+      <label class="fld">开单日期<input id="docDate" type="date"></label>
+      <label class="fld">币种
+        <select id="currency">
+          <option value="USD">USD 美元</option><option value="EUR">EUR 欧元</option><option value="CNY">CNY 人民币</option>
+          <option value="GBP">GBP 英镑</option><option value="JPY">JPY 日元</option><option value="AUD">AUD 澳元</option>
+          <option value="CAD">CAD 加元</option><option value="HKD">HKD 港币</option><option value="SGD">SGD 新加坡元</option>
+          <option value="AED">AED 迪拉姆</option>
+        </select>
+      </label>
+      <label class="fld validity-fld">有效期至<input id="validUntil" type="date"></label>
+      <label class="fld">贸易条款 Incoterms<input id="incoterms" placeholder="FOB Shenzhen / CIF Los Angeles"></label>
+      <label class="fld">付款方式<input id="payment" placeholder="30% T/T deposit, balance before shipment"></label>
+      <label class="fld">运输方式<input id="shipVia" placeholder="Sea freight / Air freight / Express"></label>
+      <label class="fld">交货期（报价单）<input id="leadTime" placeholder="25–30 days after deposit"></label>
+      <label class="fld packing-only">总箱数 CTNS<input id="totalCtns" placeholder="Auto / manual"></label>
+      <label class="fld packing-only">提单号 / 集装箱号<input id="containerNo" placeholder="Container No. / B/L No."></label>
+      <label class="fld packing-only">装货港<input id="pol" placeholder="Shenzhen, China"></label>
+      <label class="fld packing-only">卸货港<input id="pod" placeholder="Los Angeles, USA"></label>
+    </div>
+  </div>
+
+
+
+  <div class="card booking-only">
+    <h3>订舱信息</h3>
+    <div class="grid g4">
+      <label class="fld">船公司 / 货代<input id="bkCarrier" placeholder="如 COSCO / 指定货代"></label>
+      <label class="fld">船名航次<input id="bkVessel" placeholder="VESSEL / VOY. NO."></label>
+      <label class="fld">ETD（预计开船）<input id="bkEtd" type="date"></label>
+      <label class="fld">ETA（预计到港）<input id="bkEta" type="date"></label>
+      <label class="fld">起运港<input id="bkPol" placeholder="Shenzhen / Ningbo"></label>
+      <label class="fld">目的港<input id="bkPod" placeholder="Los Angeles"></label>
+      <label class="fld">箱型箱量<input id="bkContainer" placeholder="1×40HQ / 2×20GP"></label>
+      <label class="fld">订舱号 / S/O No.<input id="bkSoNo" placeholder="S/O No."></label>
+      <label class="fld">特殊要求<textarea id="bkDemand" placeholder="如：需冷冻柜 / 危险品 / 超重 / 指定船期"></textarea></label>
+    </div>
+  </div>
+
+  <div class="card authorize-only">
+    <h3>报关委托信息</h3>
+    <div class="grid g4">
+      <label class="fld">报关单号<input id="auDeclNo" placeholder="报关单号（如有）"></label>
+      <label class="fld">委托期限<input id="auPeriod" placeholder="如 2026-12-08 至 2026-12-31"></label>
+      <label class="fld">报关口岸<input id="auPort" placeholder="如 深圳蛇口"></label>
+      <label class="fld">贸易方式<input id="auTradeType" placeholder="一般贸易"></label>
+      <label class="fld">委托事项<textarea id="auItems" placeholder="1. 申报
+2. 查验
+3. 缴税
+4. 放行"></textarea></label>
+      <label class="fld">随附资料<textarea id="auDocs" placeholder="发票、装箱单、合同、报关单、委托书等"></textarea></label>
+    </div>
+  </div>
+
+  <div class="card contract-only">
+    <h3>合同条款</h3>
+    <div class="grid g4">
+      <label class="fld">签订地点<input id="ctPlace" placeholder="如 Shenzhen, China"></label>
+      <label class="fld">装运期<input id="ctShipment" placeholder="如 2026-12-30 前"></label>
+      <label class="fld">保险条款<input id="ctInsurance" placeholder="由卖方按发票金额 110% 投保一切险"></label>
+      <label class="fld">检验条款<input id="ctInspection" placeholder="以装运港商检报告为准"></label>
+      <label class="fld">争议解决<input id="ctArbitration" placeholder="提交深圳国际仲裁院仲裁"></label>
+      <label class="fld">合同份数<input id="ctCopies" placeholder="2"></label>
+      <label class="fld">适用法律<input id="ctLaw" placeholder="中华人民共和国法律"></label>
+      <label class="fld">备注<textarea id="ctRemark" placeholder="其他约定"></textarea></label>
+    </div>
+  </div>
+  <div class="card customs-only">
+    <h3>报关单专用信息</h3>
+    <div class="grid g4">
+      <label class="fld">海关编号 / 预录入编号<input id="cdNo" placeholder="预录入编号 / 海关编号"></label>
+      <label class="fld">出境关别<input id="cdCustoms" placeholder="如：深圳海关"></label>
+      <label class="fld">申报日期<input id="cdDeclareDate" type="date"></label>
+      <label class="fld">备案号<input id="cdRecordNo" placeholder="如：E20261208..."></label>
+      <label class="fld">运输工具名称及航次号<input id="cdVessel" placeholder="VESSEL / VOY. NO."></label>
+      <label class="fld">提运单号<input id="cdBillNo" placeholder="B/L No. / AWB No."></label>
+      <label class="fld">监管方式<input id="cdSupervise" placeholder="一般贸易 / 0110"></label>
+      <label class="fld">征免性质<input id="cdNature" placeholder="一般征税 / 101"></label>
+      <label class="fld">许可证号<input id="cdLicense" placeholder="（如无，留空）"></label>
+      <label class="fld">合同协议号<input id="cdContract" placeholder="Contract No."></label>
+      <label class="fld">贸易国（地区）<input id="cdTradeCountry" placeholder="如：美国"></label>
+      <label class="fld">运抵国（地区）<input id="cdDestCountry" placeholder="如：美国"></label>
+      <label class="fld">指运港<input id="cdDestPort" placeholder="LOS ANGELES"></label>
+      <label class="fld">离境口岸<input id="cdLeavePort" placeholder="深圳蛇口"></label>
+      <label class="fld">包装种类<input id="cdPackKind" placeholder="Cartons / 纸箱"></label>
+      <label class="fld">件数<input id="cdPackages" placeholder="如：32"></label>
+      <label class="fld">毛重（kg）<input id="cdGrossWt" placeholder="如：197.00"></label>
+      <label class="fld">净重（kg）<input id="cdNetWt" placeholder="如：173.00"></label>
+      <label class="fld">成交方式<input id="cdDealTerms" placeholder="FOB / CIF"></label>
+      <label class="fld">运费<input id="cdFreightText" placeholder="如：USD 120（运费）"></label>
+      <label class="fld">保费<input id="cdInsuranceText" placeholder="如：USD 35（保费）"></label>
+      <label class="fld">杂费<input id="cdMiscText" placeholder="（如无，留空）"></label>
+      <label class="fld">境内货源地<input id="cdSource" placeholder="如：深圳"></label>
+      <label class="fld">申报单位<input id="cdBroker" placeholder="报关行 / 申报单位"></label>
+      <label class="fld">报关人员<input id="cdDeclarant" placeholder="报关员姓名"></label>
+      <label class="fld">随附单证及编号<textarea id="cdAttached" placeholder="如：发票 INV-20261208-01；装箱单 PL-...；合同 ..."></textarea></label>
+    </div>
+    <p class="notice">提示：报关单正式申报以中国国际贸易单一窗口 / 报关行数据为准，本页用于资料整理与沟通确认。</p>
+  </div>
+  <div class="card">
+    <h3>② 卖方 / 抬头 <span style="font-weight:400;color:#94a3b8;font-size:12px">（采购订单里是供应商）</span></h3>
+    <div class="grid g2">
+      <label class="fld">公司名称（英文）<input id="sellerName" placeholder="Shenzhen ABC Technology Co., Ltd."></label>
+      <label class="fld">公司名称（中文，选填）<input id="sellerNameCn" placeholder="深圳市 ABC 科技有限公司"></label>
+      <label class="fld">地址（英文）<textarea id="sellerAddr"></textarea></label>
+      <label class="fld">联系方式<textarea id="sellerContact"></textarea></label>
+      <label class="fld">税号 / 统一信用代码（选填）<input id="sellerTax"></label>
+      <label class="fld">联系人 / 职位（选填）<input id="sellerRep" placeholder="Mr. Li Wei / Sales Manager"></label>
+    </div>
+    <div class="lib-row" style="margin-top:10px">
+      <button class="btn small" data-save-lib="seller">保存为常用卖方</button>
+      <select data-lib-select="seller"></select>
+      <button class="btn small" data-load-lib="seller">载入</button>
+      <button class="btn small" data-del-lib="seller">删除</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>③ 买方 / 收货人 <span style="font-weight:400;color:#94a3b8;font-size:12px">（采购订单里是采购方）</span></h3>
+    <div class="grid g2">
+      <label class="fld">买方公司名称<input id="buyerName" placeholder="ABC Trading LLC"></label>
+      <label class="fld">买方联系人（选填）<input id="buyerContact" placeholder="Mr. John Smith"></label>
+      <label class="fld">买方地址<textarea id="buyerAddr"></textarea></label>
+      <label class="fld">买方联系方式（选填）<textarea id="buyerComm"></textarea></label>
+      <label class="fld">收货人（如与买方不同，选填）<input id="consignee"></label>
+      <label class="fld">最终目的港 / 目的地<input id="destination" placeholder="Los Angeles, USA"></label>
+    </div>
+    <div class="lib-row" style="margin-top:10px">
+      <button class="btn small" data-save-lib="buyer">保存为常用买方</button>
+      <select data-lib-select="buyer"></select>
+      <button class="btn small" data-load-lib="buyer">载入</button>
+      <button class="btn small" data-del-lib="buyer">删除</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>④ 货物明细</h3>
+    <div class="items-editor"><table><thead id="rowsHead"></thead><tbody id="rowsBody"></tbody></table></div>
+    <div class="add-row">
+      <button class="btn" id="btnAddRow">+ 增加一行</button>
+      <span class="hint" id="rowHint"></span>
+    </div>
+    <div class="lib-row" style="margin-top:10px">
+      <button class="btn small" data-save-lib="items">保存当前明细为常用清单</button>
+      <select data-lib-select="items"></select>
+      <button class="btn small" data-load-lib="items">载入</button>
+      <button class="btn small" data-del-lib="items">删除</button>
+    </div>
+  </div>
+
+  <div class="card money-only">
+    <h3>⑤ 合计与费用</h3>
+    <div class="grid g4">
+      <label class="fld">运费 Freight<input id="freight" type="number" step="0.01" placeholder="0.00"></label>
+      <label class="fld">保险 Insurance<input id="insurance" type="number" step="0.01" placeholder="0.00"></label>
+      <label class="fld">其他费用 Other<input id="otherFee" type="number" step="0.01" placeholder="0.00"></label>
+      <label class="fld">折扣 Discount<input id="discount" type="number" step="0.01" placeholder="0.00"></label>
+    </div>
+    <p class="notice">合计 = 货物金额 + 运费 + 保险 + 其他 − 折扣；大写金额自动生成英文。</p>
+  </div>
+
+  <div class="card">
+    <h3>⑥ 汇率换算（仅工具，不打印）</h3>
+    <div class="rowline">
+      <input id="fxAmount" type="number" step="0.01" placeholder="金额" style="width:120px">
+      <select id="fxFrom"></select>
+      <span class="hint">→</span>
+      <select id="fxTo"></select>
+      <input id="fxRate" type="number" step="0.0001" placeholder="汇率" style="width:110px">
+      <button class="btn small" id="btnFx">换算</button>
+      <span class="conv-out" id="fxOut">—</span>
+      <button class="btn small" id="btnFxNote">写入备注</button>
+    </div>
+    <p class="notice">示例：1000 USD × 7.10 = 7100 CNY。汇率请以银行实时价为准，仅用于报价参考。</p>
+  </div>
+
+  <div class="card bank-fields">
+    <h3>⑦ 银行信息（商业发票 / 形式发票）</h3>
+    <div class="grid g2">
+      <label class="fld">收款人名称<input id="bankBeneficiary" placeholder="Shenzhen ABC Technology Co., Ltd."></label>
+      <label class="fld">开户银行<input id="bankName" placeholder="Bank of China, Shenzhen Branch"></label>
+      <label class="fld">账号<input id="bankAccount" placeholder="1234 5678 9012 3456 789"></label>
+      <label class="fld">SWIFT Code<input id="bankSwift" placeholder="BKCHCNBJ45A"></label>
+      <label class="fld">银行地址（选填）<input id="bankAddr" placeholder="Bank address..."></label>
+      <label class="fld">中间行 / 其他（选填）<input id="bankExtra" placeholder="Intermediary bank..."></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>⑧ 备注、签署与印章</h3>
+    <div class="grid g2">
+      <label class="fld">备注 / 条款<textarea id="notes" style="min-height:90px"></textarea></label>
+      <label class="fld">声明 / 其他文字<textarea id="declaration" style="min-height:90px"></textarea></label>
+      <label class="fld">签署人<input id="signName" placeholder="Li Wei"></label>
+      <label class="fld">签署职位<input id="signTitle" placeholder="Sales Manager"></label>
+      <label class="fld">水印文字（选填，如 COPY / SAMPLE）<input id="watermark" placeholder="COPY"></label>
+      <label class="fld">公司印章 / 签名图片（选填，PNG 透明底最佳）
+        <input id="stampFile" type="file" accept="image/*">
+      </label>
+    </div>
+    <div class="rowline" style="margin-top:8px">
+      <span class="hint" id="stampState">未上传印章</span>
+      <button class="btn small" id="btnClearStamp">移除印章</button>
+    </div>
+  </div>
+
+</div>
+
+<aside class="preview-side">
+<div class="preview">
+  <p class="hint no-print" style="text-align:center;margin-bottom:10px">A4 打印预览（打印时只输出这张纸）</p>
+  <div class="paper-wrap">
+    <div class="paper" id="paper">
+      <div class="wm" id="wmBox"><span id="wmText"></span></div>
+      <div class="doc-head">
+        <div class="seller"><div class="co" id="pSellerName">Company Name</div><div class="addr" id="pSellerBlock"></div></div>
+        <div class="doc-title"><h1 id="pDocTitle">COMMERCIAL INVOICE</h1><div class="no" id="pDocNo"></div></div>
+      </div>
+      <div class="meta">
+        <div class="party"><div class="lbl" id="pSellerLbl">SELLER / EXPORTER</div><div class="name" id="pSellerName2"></div><div class="val" id="pSellerParty"></div></div>
+        <div class="party"><div class="lbl" id="pBuyerLbl">BUYER / IMPORTER</div><div class="name" id="pBuyerName"></div><div class="val" id="pBuyerParty"></div></div>
+      </div>
+      <div class="fields" id="pFields"></div>
+      <div class="packgrid packing-only" id="pPackFields"></div>
+      <table class="lines"><thead id="pHead"></thead><tbody id="pRows"></tbody></table>
+      <div class="totals" id="pTotalsBox"><table id="pTotals"></table></div>
+      <div class="words" id="pWords">SAY: ...</div>
+      <div class="bank bank-fields" id="pBankBox"><div class="lbl">BANK INFORMATION</div><div id="pBank"></div></div>
+      <div class="custom-body" id="pCustom"></div>
+      <div class="foot">
+        <div class="notes" id="pNotes"></div>
+        <div class="sign"><div class="lbl" id="pSignLbl">AUTHORIZED SIGNATURE</div><div class="co" id="pSign"></div><img class="sigimg" id="pStamp" alt="" style="display:none"><div class="stamp">Company Stamp</div></div>
+      </div>
+      <div class="declaration" id="pDecl"></div>
+      <div class="pager"><span id="pFooterLeft"></span><span id="pFooterRight"></span></div>
+    </div>
+  </div>
+</div>
+<div class="side-actions"><button class="dl" id="btnDownloadSide">直接下载 PDF</button><button class="pr" id="btnPdfSide">打印 / 另存为 PDF</button></div>
+<div class="side-actions"><button class="pr" id="btnCopySummary">📋 复制摘要</button><button class="pr" id="btnSaveImage">🖼️ 保存为图片</button></div>
+<p class="hint no-print">所有数据只存本机浏览器 · 草稿/资料库自动保存</p></aside>
+</div>
+
+
+<script>
+/* ============ 直接下载 PDF（html2canvas + jsPDF，按页切片） ============ */
+(function(){
+  var loadCache = {};
+  function loadOnce(src){
+    if (loadCache[src]) return loadCache[src];
+    loadCache[src] = new Promise(function(resolve, reject){
+      var sc = document.createElement('script');
+      sc.src = src; sc.async = true;
+      sc.onload = function(){ resolve(true); };
+      sc.onerror = function(){ reject(new Error('load fail: ' + src)); };
+      document.head.appendChild(sc);
+    });
+    return loadCache[src];
+  }
+  async function ensureLibs(){
+    if (window.html2canvas && (window.jspdf || window.jsPDF)) return;
+    var bases = ['./assets/', '/assets/', './'];
+    var lastErr = null;
+    for (var i = 0; i < bases.length; i++) {
+      try {
+        await loadOnce(bases[i] + 'html2canvas.min.js');
+        await loadOnce(bases[i] + 'jspdf.umd.min.js');
+        if (window.html2canvas && (window.jspdf || window.jsPDF)) return;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('PDF 组件加载失败');
+  }
+  async function buildPdfDoc(){
+    await ensureLibs();
+    var lib = window.jspdf || window.jsPDF;
+    var PDF = new lib.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    var paper = document.getElementById('paper');
+    if (!paper) throw new Error('找不到纸张区域');
+    paper.classList.add('pdfmode');
+    await new Promise(function(r){ setTimeout(r, 80); });
+    var canvas;
+    try {
+      canvas = await window.html2canvas(paper, {
+        scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false,
+        windowWidth: Math.max(paper.scrollWidth, 794),
+      });
+    } finally {
+      paper.classList.remove('pdfmode');
+    }
+    var PAGE_W = 210, PAGE_H = 297;
+    var imgH = canvas.height * PAGE_W / canvas.width;
+    if (imgH <= PAGE_H + 0.5) {
+      PDF.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, PAGE_W, imgH);
+    } else {
+      var slicePx = Math.floor(canvas.width * PAGE_H / PAGE_W);
+      var y = 0, first = true;
+      while (y < canvas.height) {
+        var h = Math.min(slicePx, canvas.height - y);
+        var c = document.createElement('canvas');
+        c.width = canvas.width; c.height = h;
+        c.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+        if (!first) PDF.addPage();
+        PDF.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, PAGE_W, h * PAGE_W / canvas.width);
+        first = false; y += h;
+      }
+    }
+    return PDF;
+  }
+  function fileName(){
+    var no = (document.getElementById('docNo') || {}).value || '';
+    var t = document.body.dataset.doc || 'document';
+    return (no ? no : t + '-' + new Date().toISOString().slice(0,10)).replace(/[\\/:*?"<>| ]+/g, '_') + '.pdf';
+  }
+  async function downloadPdf(){
+    var btn = document.getElementById('btnDownload');
+    var old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
+    try {
+      var PDF = await buildPdfDoc();
+      PDF.save(fileName());
+    } catch (e) {
+      alert('直接下载失败：' + (e && e.message ? e.message : e) + '\n\n可以改用「打印 / 另存为 PDF」。');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = old || '直接下载 PDF'; }
+    }
+  }
+  window.__buildPdfBlob = async function(){
+    var PDF = await buildPdfDoc();
+    return PDF.output('blob');
+  };
+  window.__downloadPdf = downloadPdf;
+  document.addEventListener('DOMContentLoaded', function(){
+    var b = document.getElementById('btnDownload');
+    if (b) b.addEventListener('click', downloadPdf);
+  });
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const $ = (id)=>document.getElementById(id);
+const esc = (s)=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const iso = (d)=>d.toISOString().slice(0,10);
+const today = new Date();
+const addDays=(n)=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d);};
+const num=(v)=>Number(v)||0;
+const money=(n)=>num(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ============ 单据类型定义 ============ */
+const COLS = {
+  desc:{key:'desc',label:'Description of Goods',kind:'text',w:'30%'},
+  hs:{key:'hs',label:'HS Code',kind:'text',w:'10%'},
+  item:{key:'item',label:'Item No.',kind:'text',w:'9%'},
+  qty:{key:'qty',label:'Qty',kind:'num',w:'7%',align:'num'},
+  unit:{key:'unit',label:'Unit',kind:'text',w:'6%',align:'c'},
+  price:{key:'price',label:'Unit Price',kind:'num',w:'10%',align:'num'},
+  amount:{key:'amount',label:'Amount',kind:'calc',w:'11%',align:'num'},
+  lead:{key:'lead',label:'Lead Time',kind:'text',w:'9%',align:'c'},
+  delivery:{key:'delivery',label:'Delivery Date',kind:'text',w:'11%',align:'c'},
+  ctns:{key:'ctns',label:'CTNS',kind:'num',w:'7%',align:'num'},
+  nw:{key:'nw',label:'N.W. (kg)',kind:'num',w:'8%',align:'num'},
+  gw:{key:'gw',label:'G.W. (kg)',kind:'num',w:'8%',align:'num'},
+  cbm:{key:'cbm',label:'CBM',kind:'num',w:'7%',align:'num'},
+  origin:{key:'origin',label:'Origin',kind:'text',w:'7%',align:'c'},
+  finaldest:{key:'finaldest',label:'Final Dest.',kind:'text',w:'7%',align:'c'},
+  exem:{key:'exem',label:'Exemption',kind:'text',w:'6%',align:'c'},
+};
+const DOC = {
+  commercial:{title:'COMMERCIAL INVOICE',prefix:'INV',kind:'money',buyerLbl:'BUYER / IMPORTER',sellerLbl:'SELLER / EXPORTER',
+    cols:['desc','hs','qty','unit','price','amount'],showBank:true,showValid:false,
+    signLbl:'AUTHORIZED SIGNATURE',
+    notes:'1. Payment: 30% T/T deposit, balance before shipment.\n2. Lead time: 25-30 days after receipt of deposit.\n3. All bank charges outside Seller\'s bank are for Buyer\'s account.\n4. Country of Origin: China.',
+    decl:'We hereby certify that the information on this invoice is true and correct and that the goods are of Chinese origin.'},
+  proforma:{title:'PROFORMA INVOICE',prefix:'PI',kind:'money',buyerLbl:'BUYER / IMPORTER',sellerLbl:'SELLER / EXPORTER',
+    cols:['desc','hs','qty','unit','price','amount'],showBank:true,showValid:true,
+    signLbl:'AUTHORIZED SIGNATURE',
+    notes:'1. This proforma invoice is for buyer\'s reference only and is not a tax invoice.\n2. Payment: 30% T/T deposit, balance before shipment.\n3. Validity: 30 days from the date of issue.',
+    decl:'This Proforma Invoice is issued for the purpose of import license / payment arrangement and is subject to our final confirmation.'},
+  quotation:{title:'QUOTATION',prefix:'QT',kind:'money',buyerLbl:'TO / ATTENTION',sellerLbl:'SELLER / EXPORTER',
+    cols:['desc','hs','qty','unit','price','amount','lead'],showBank:false,showValid:true,
+    signLbl:'AUTHORIZED SIGNATURE',
+    notes:'1. Price is quoted in the currency shown above.\n2. Lead time: 25-30 days after receipt of deposit.\n3. Payment: 30% T/T deposit, balance before shipment.\n4. Warranty: 12 months from delivery.',
+    decl:'This quotation is valid for 30 days from the date of issue. Prices are subject to change without prior notice after the validity period.'},
+  packing:{title:'PACKING LIST',prefix:'PL',kind:'packing',buyerLbl:'BUYER / IMPORTER',sellerLbl:'SELLER / EXPORTER',
+    cols:['desc','hs','qty','unit','ctns','nw','gw','cbm'],showBank:false,showValid:false,
+    signLbl:'AUTHORIZED SIGNATURE',
+    notes:'1. All cartons are marked as per buyer\'s instruction.\n2. Goods are packed in export standard cartons.\n3. Country of Origin: China.',
+    decl:'We hereby certify that the packing details above are true and correct.'},
+  customs:{title:'中华人民共和国海关出口货物报关单',sub:'CUSTOMS DECLARATION FOR EXPORT',prefix:'CD',kind:'customs',
+    buyerLbl:'境外收货人 / OVERSEAS CONSIGNEE',sellerLbl:'境内发货人 / SHIPPER',
+    cols:['desc','hs','qty','unit','price','amount','origin','finaldest','exem'],showBank:false,showValid:false,
+    signLbl:'申报单位签章',
+    notes:'1. 本单为出口报关资料参考模板，实际申报以中国国际贸易单一窗口 / 报关行回执数据为准。\n2. 监管方式、征免性质、商品编号须按实际货物与最新税则核对。\n3. Country of Origin: China.',
+    decl:'申报单位声明：本报关单所列内容真实、准确、完整，与实际出口货物相符。'},
+  booking:{title:'订舱委托书 / BOOKING REQUEST',prefix:'BK',kind:'booking',
+    buyerLbl:'船公司 / 货代 CARRIER / FORWARDER',sellerLbl:'委托单位 SHIPPER',
+    cols:['desc','hs','qty','unit','ctns','gw','cbm'],showBank:false,showValid:false,
+    signLbl:'委托单位（盖章）',
+    notes:'1. 请按上述信息安排订舱，舱位确认后回传 S/O。\n2. 截关/截港时间请提前告知。\n3. 特殊要求请提前书面确认。',
+    decl:'本委托书作为订舱依据，货物信息与实际出运一致。'},
+  authorize:{title:'报关委托书 / CUSTOMS DECLARATION AUTHORIZATION',prefix:'AUTH',kind:'authorize',
+    buyerLbl:'受托方（报关行）AUTHORIZED AGENT',sellerLbl:'委托方 PRINCIPAL',
+    cols:['desc','hs','qty','unit','price','amount'],showBank:false,showValid:false,
+    signLbl:'委托方（盖章）',
+    notes:'1. 受托方须按海关规定如实申报。\n2. 本委托书仅用于本次报关事项。',
+    decl:'委托方授权受托方代理办理上述货物的出口报关手续，并承担相应法律责任。'},
+  contract:{title:'SALES CONTRACT / 外贸合同',prefix:'SC',kind:'contract',
+    buyerLbl:'买方 BUYER',sellerLbl:'卖方 SELLER',
+    cols:['desc','hs','qty','unit','price','amount'],showBank:false,showValid:false,
+    signLbl:'卖方（盖章）',
+    notes:'',
+    decl:''},
+  po:{title:'PURCHASE ORDER',prefix:'PO',kind:'money',buyerLbl:'BUYER / PURCHASER',sellerLbl:'SELLER / SUPPLIER',
+    cols:['desc','item','qty','unit','price','amount','delivery'],showBank:false,showValid:false,
+    signLbl:'AUTHORIZED SIGNATURE (BUYER)',
+    notes:'1. Please confirm receipt of this Purchase Order by signing and returning a copy.\n2. Payment: 30% T/T deposit, balance before shipment.\n3. Delivery date: as stated above. Late delivery may incur penalties.',
+    decl:'This Purchase Order is issued subject to the terms and conditions stated above.'},
+};
+
+/* ============ 工具函数 ============ */
+const CUR={USD:'US Dollars',EUR:'Euros',CNY:'Chinese Yuan',GBP:'Pounds Sterling',JPY:'Japanese Yen',AUD:'Australian Dollars',CAD:'Canadian Dollars',HKD:'Hong Kong Dollars',SGD:'Singapore Dollars',AED:'UAE Dirhams'};
+const SYM={USD:'US$',EUR:'€',CNY:'¥',GBP:'£',JPY:'¥',AUD:'A$',CAD:'C$',HKD:'HK$',SGD:'S$',AED:'AED '};
+const ONES=['','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE','TEN','ELEVEN','TWELVE','THIRTEEN','FOURTEEN','FIFTEEN','SIXTEEN','SEVENTEEN','EIGHTEEN','NINETEEN'];
+const TENS=['','','TWENTY','THIRTY','FORTY','FIFTY','SIXTY','SEVENTY','EIGHTY','NINETY'];
+function u1000(n){let s='';if(n>=100){s+=ONES[Math.floor(n/100)]+' HUNDRED ';n%=100;if(n)s+='AND ';}if(n>=20){s+=TENS[Math.floor(n/10)]+(n%10?'-':' ');n%=10;}if(n>0)s+=ONES[n]+' ';return s;}
+function words(n){n=Math.floor(Math.abs(num(n)));if(!n)return 'ZERO';let s='';[[1e9,'BILLION'],[1e6,'MILLION'],[1e3,'THOUSAND']].forEach(([v,name])=>{if(n>=v){s+=u1000(Math.floor(n/v)).trim()+' '+name+' ';n%=v;}});s+=u1000(n).trim();return s.replace(/\s+/g,' ').trim();}
+function amountWords(total,code){const v=num(total),whole=Math.floor(Math.abs(v)),cents=Math.round((Math.abs(v)-whole)*100);let s='SAY '+(CUR[code]||'US Dollars').toUpperCase()+' '+words(whole);if(cents)s+=' AND CENTS '+words(cents);return s+' ONLY.';}
+
+/* ============ 状态 ============ */
+let rows=[];
+let stampData='';
+const cfg = ()=>DOC[document.body.dataset.doc]||DOC.commercial;
+const fmtDate=(s)=>{if(!s)return '';const [y,m,d]=s.split('-');return d+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][+m-1]+' '+y;};
+const cur=()=>$('currency').value||'USD';
+const sym=()=>SYM[cur()]||'';
+const fmt=(n)=>sym()+money(n);
+
+/* ============ 明细行 ============ */
+function subtotalTotal(){ let t=0; rows.forEach(r=>{ t+=calcAmt(r); }); return t; }
+function totQty(){ return rows.reduce((a,r)=>a+num(r.qty),0); }
+function totGw(){ return rows.reduce((a,r)=>a+num(r.gw),0); }
+function totCbm(){ return rows.reduce((a,r)=>a+num(r.cbm),0); }
+function blankRow(){const r={};cfg().cols.forEach(c=>{if(COLS[c].kind!=='calc')r[c]=c==='qty'?1:c==='unit'?'PCS':c==='price'?0:'';});return r;}
+function renderHead(){
+  const cols=cfg().cols;
+  const noTh=cfg().kind==='customs'?'<th style="width:28px">No.</th>':'';
+  $('rowsHead').innerHTML='<tr>'+noTh+cols.map(c=>`<th style="width:${COLS[c].w}">${COLS[c].label}</th>`).join('')+'<th style="width:44px"></th></tr>';
+  $('pHead').innerHTML='<tr>'+noTh+cols.map(c=>`<th class="${COLS[c].align||''}" style="width:${COLS[c].w}">${COLS[c].label}</th>`).join('')+'</tr>';
+}
+function renderRows(){
+  const cols=cfg().cols;
+  const body=$('rowsBody'); body.innerHTML='';
+  rows.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    const noTd=cfg().kind==='customs'?`<td style="text-align:center">${i+1}</td>`:'';
+    tr.innerHTML=noTd+cols.map(c=>{
+      const spec=COLS[c];
+      if(spec.kind==='calc') return `<td style="text-align:right;white-space:nowrap"><b>${calcAmt(r).toFixed(2)}</b></td>`;
+      if(c==='desc') return `<td><textarea data-i="${i}" data-k="desc" rows="2" style="min-height:44px;resize:vertical">${esc(r.desc)}</textarea></td>`;
+      const typ=spec.kind==='num'?'number':'text';
+      const step=spec.kind==='num'?' step="0.01"':'';
+      return `<td><input data-i="${i}" data-k="${c}" type="${typ}"${step} class="${spec.kind==='num'?'num':''}" value="${esc(r[c])}"></td>`;
+    }).join('')+`<td><button class="mini del" data-del="${i}" title="删除">✕</button></td>`;
+    body.appendChild(tr);
+  });
+  body.querySelectorAll('input,textarea').forEach(el=>{
+    el.addEventListener('input',e=>{
+      rows[+e.target.dataset.i][e.target.dataset.k]=e.target.value;
+      if(COLS[e.target.dataset.k].kind==='num'){ syncCalc(); }
+      update();
+    });
+  });
+  body.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{
+    rows.splice(+e.target.dataset.del,1); if(!rows.length)rows.push(blankRow()); renderRows(); update();
+  }));
+  syncCalc();
+  $('rowHint').textContent = cfg().kind==='money' ? '金额 = 数量 × 单价，自动计算' : '数量 / 箱数 / 净重 / 毛重 / 体积会自动汇总';
+}
+function calcAmt(r){ if(!['money','customs','authorize','contract'].includes(cfg().kind)) return 0; return num(r.qty)*num(r.price); }
+function syncCalc(){
+  document.querySelectorAll('#rowsBody tr').forEach((tr,i)=>{
+    const cells=tr.querySelectorAll('td');
+    const idx=cfg().cols.findIndex(c=>COLS[c].kind==='calc');
+    if(idx>=0&&cells[idx]) cells[idx].innerHTML='<b>'+calcAmt(rows[i]).toFixed(2)+'</b>';
+  });
+}
+
+/* ============ 表单收集 ============ */
+const FIELDS=['docNo','docDate','currency','validUntil','incoterms','payment','shipVia','leadTime','totalCtns','containerNo','pol','pod',
+ 'sellerName','sellerNameCn','sellerAddr','sellerContact','sellerTax','sellerRep',
+ 'buyerName','buyerContact','buyerAddr','buyerComm','consignee','destination',
+ 'freight','insurance','otherFee','discount','bankBeneficiary','bankName','bankAccount','bankSwift','bankAddr','bankExtra',
+ 'notes','declaration','signName','signTitle','watermark',
+ 'cdNo','cdCustoms','cdDeclareDate','cdRecordNo','cdVessel','cdBillNo','cdSupervise','cdNature','cdLicense','cdContract',
+ 'cdTradeCountry','cdDestCountry','cdDestPort','cdLeavePort','cdPackKind','cdPackages','cdGrossWt','cdNetWt','cdDealTerms',
+ 'cdFreightText','cdInsuranceText','cdMiscText','cdSource','cdBroker','cdDeclarant','cdAttached',
+ 'bkCarrier','bkVessel','bkEtd','bkEta','bkPol','bkPod','bkContainer','bkSoNo','bkDemand',
+ 'auDeclNo','auPeriod','auPort','auTradeType','auItems','auDocs',
+ 'ctPlace','ctShipment','ctInsurance','ctInspection','ctArbitration','ctCopies','ctLaw','ctRemark'];
+function getForm(){const o={};FIELDS.forEach(k=>{const el=$(k);if(el)o[k]=el.value;});o.rows=rows.map(r=>({...r}));o.doc=document.body.dataset.doc;o.stamp=stampData;return o;}
+function setForm(d){ if(!d)return; FIELDS.forEach(k=>{const el=$(k);if(el&&d[k]!=null)el.value=d[k];}); if(d.doc&&DOC[d.doc])switchDoc(d.doc,false,true); rows=(Array.isArray(d.rows)&&d.rows.length?d.rows:[blankRow()]).map(r=>Object.assign(blankRow(),r)); renderRows(); stampData=d.stamp||''; var el=$('stampFile'); if(el)el.value=''; update(); }
+function switchDoc(doc,fillDefaults,keepNo){
+  document.body.dataset.doc=doc;
+  [...$('tabs').children].forEach(x=>x.classList.toggle('on',x.dataset.doc===doc));
+  if(fillDefaults){ $('notes').value=DOC[doc].notes; $('declaration').value=DOC[doc].decl; }
+  $('validUntil').value=$('validUntil').value||addDays(30);
+  if(!keepNo) $('docNo').value = DOC[doc].prefix+'-'+iso(today).replace(/-/g,'')+'-01';
+  renderHead(); renderRows(); update();
+}
+
+/* ============ 渲染纸张 ============ */
+function update(){
+  const d=cfg(), code=cur(), s=sym();
+  $('pDocTitle').textContent=d.title;
+  const name=$('sellerName').value.trim()||'YOUR COMPANY NAME';
+  const nameCn=$('sellerNameCn').value.trim();
+  $('pSellerName').textContent=name;
+  $('pSellerName2').innerHTML=esc(name)+(nameCn?'<br>'+esc(nameCn):'');
+  $('pSellerLbl').textContent=d.sellerLbl;
+  $('pBuyerLbl').textContent=d.buyerLbl;
+  let sb=''; if($('sellerAddr').value.trim())sb+=$('sellerAddr').value.trim()+'\n';
+  if($('sellerContact').value.trim())sb+=$('sellerContact').value.trim()+'\n';
+  $('pSellerBlock').textContent=sb.trim();
+  let sp=$('sellerAddr').value.trim(); if($('sellerContact').value.trim())sp+='\n'+$('sellerContact').value.trim();
+  if($('sellerTax').value.trim())sp+='\nTax ID: '+$('sellerTax').value.trim();
+  if($('sellerRep').value.trim())sp+='\nContact: '+$('sellerRep').value.trim();
+  $('pSellerParty').textContent=sp.trim();
+
+  const no=$('docNo').value.trim(), ds=$('docDate').value||iso(today);
+  $('pDocNo').textContent=(no?'No.: '+no+'\n':'')+'Date: '+fmtDate(ds);
+
+  let bb=$('buyerAddr').value.trim(); if($('buyerContact').value.trim())bb=(bb?bb+'\n':'')+$('buyerContact').value.trim(); if($('buyerComm').value.trim())bb+='\n'+$('buyerComm').value.trim();
+  if($('consignee').value.trim())bb+='\nConsignee: '+$('consignee').value.trim();
+  $('pBuyerName').textContent=$('buyerName').value.trim()||'—';
+  $('pBuyerParty').textContent=bb.trim()||'—';
+
+  // 单据字段
+  $('paper').classList.toggle('customs', d.kind==='customs');
+  $('paper').classList.toggle('long-title', ['authorize','contract'].includes(d.kind));
+  const f=[]; const push=(k,v,full)=>{if(v)f.push(`<div class="row${full?' full':''}"><span class="k">${k}:</span><span class="v">${esc(v).replace(/\n/g,'<br>')}</span></div>`);};
+  if(d.kind==='customs'){
+    const g=(id)=>($(id)?$(id).value.trim():'');
+    push('海关编号',g('cdNo')); push('出境关别',g('cdCustoms'));
+    push('出口日期',fmtDate(ds)); push('申报日期',fmtDate(g('cdDeclareDate')||ds));
+    push('备案号',g('cdRecordNo')); push('运输方式',$('shipVia').value.trim());
+    push('运输工具',g('cdVessel')); push('提运单号',g('cdBillNo'));
+    push('监管方式',g('cdSupervise')); push('征免性质',g('cdNature'));
+    push('许可证号',g('cdLicense')); push('合同协议号',g('cdContract'));
+    push('贸易国(地区)',g('cdTradeCountry')); push('运抵国(地区)',g('cdDestCountry'));
+    push('指运港',g('cdDestPort')); push('离境口岸',g('cdLeavePort'));
+    push('包装种类',g('cdPackKind')); push('件数',g('cdPackages'));
+    push('毛重(kg)',g('cdGrossWt')); push('净重(kg)',g('cdNetWt'));
+    push('成交方式',g('cdDealTerms')); push('运费',g('cdFreightText'));
+    push('保费',g('cdInsuranceText')); push('杂费',g('cdMiscText'));
+    push('境内货源地',g('cdSource')); push('申报单位',g('cdBroker'));
+    push('报关人员',g('cdDeclarant')); push('币制',code);
+    push('随附单证及编号',g('cdAttached'),true);
+    if($('notes').value.trim())push('标记唛码及备注',$('notes').value.trim(),true);
+    $('pFields').innerHTML=f.join('');
+  } else if(d.kind==='booking'){
+    const g=(id)=>($(id)?$(id).value.trim():'');
+    push('委托单位',name); push('订舱日期',fmtDate(ds));
+    push('船公司/货代',g('bkCarrier')); push('船名航次',g('bkVessel'));
+    push('ETD',fmtDate(g('bkEtd'))); push('ETA',fmtDate(g('bkEta')));
+    push('起运港',g('bkPol')||$('destination').value.trim()); push('目的港',g('bkPod'));
+    push('箱型箱量',g('bkContainer')); push('订舱号/S/O',g('bkSoNo'));
+    push('件数/毛重/体积', totQty()+' 件 · '+totGw().toFixed(2)+' kg · '+totCbm().toFixed(3)+' CBM', true);
+    if(g('bkDemand'))push('特殊要求',g('bkDemand'),true);
+    $('pFields').innerHTML=f.join('');
+  } else if(d.kind==='authorize'){
+    const g=(id)=>($(id)?$(id).value.trim():'');
+    push('委托方',name); push('受托方',$('buyerName').value.trim());
+    push('报关单号',g('auDeclNo')); push('委托期限',g('auPeriod'));
+    push('报关口岸',g('auPort')); push('贸易方式',g('auTradeType')||$('incoterms').value.trim());
+    push('货物件数/金额', totQty()+' 件 · '+fmt(subtotalTotal()), true);
+    $('pFields').innerHTML=f.join('');
+  } else if(d.kind==='contract'){
+    const g=(id)=>($(id)?$(id).value.trim():'');
+    push('合同编号',no); push('签订日期',fmtDate(ds));
+    push('签订地点',g('ctPlace')); push('贸易术语',$('incoterms').value.trim());
+    push('装运期',g('ctShipment')||$('leadTime').value.trim()); push('目的港',$('destination').value.trim());
+    push('付款方式',$('payment').value.trim(),true);
+    push('保险条款',g('ctInsurance'),true); push('检验条款',g('ctInspection'),true);
+    push('争议解决',g('ctArbitration'),true); push('适用法律',g('ctLaw'));
+    push('合同金额',fmt(subtotalTotal()),true);
+    $('pFields').innerHTML=f.join('');
+  } else {
+    push('Doc No.',no); push('Date',fmtDate(ds));
+    if(d.kind==='money'){push('Currency',code+' ('+(CUR[code]||'')+')');}
+    push('Incoterms',$('incoterms').value.trim());
+    push('Payment Terms',$('payment').value.trim(),true);
+    push('Shipment',$('shipVia').value.trim());
+    push('Destination',$('destination').value.trim());
+    if(d.showValid)push('Valid Until',fmtDate($('validUntil').value));
+    if(d.cols.includes('lead'))push('Lead Time',$('leadTime').value.trim());
+    $('pFields').innerHTML=f.join('');
+  }
+
+  // 装箱单专用字段
+  if(d.kind==='packing'){
+    const pf=[]; const pp=(k,v)=>{if(v)pf.push(`<div class="row"><span class="k">${k}:</span><span class="v">${esc(v)}</span></div>`);};
+    pp('Container / B/L No.',$('containerNo').value.trim());
+    pp('Port of Loading',$('pol').value.trim()||'Shenzhen, China');
+    pp('Port of Discharge',$('pod').value.trim()||$('destination').value.trim());
+    pp('Shipping Marks',$('consignee').value.trim());
+    $('pPackFields').innerHTML=pf.join('');
+  }
+
+  // 明细
+  const tbody=$('pRows'); tbody.innerHTML='';
+  let subtotal=0,totalQty=0,totalCtns=0,totalNw=0,totalGw=0,totalCbm=0;
+  rows.forEach(r=>{
+    const amt=calcAmt(r); subtotal+=amt;
+    totalQty+=num(r.qty); totalCtns+=num(r.ctns); totalNw+=num(r.nw); totalGw+=num(r.gw); totalCbm+=num(r.cbm);
+    const tr=document.createElement('tr');
+    const noTd2=d.kind==='customs'?`<td class="c">${rows.indexOf(r)+1}</td>`:'';
+    tr.innerHTML=noTd2+d.cols.map(c=>{
+      const spec=COLS[c];
+      if(spec.kind==='calc')return `<td class="num">${fmt(amt)}</td>`;
+      if(c==='desc')return `<td class="desc">${esc(r.desc||'—').replace(/\n/g,'<br>')}</td>`;
+      const v=r[c]; const cls=spec.align||'';
+      if(c==='price')return `<td class="num">${fmt(v)}</td>`;
+      if(spec.kind==='num')return `<td class="num">${esc(v)}</td>`;
+      return `<td class="${cls}">${esc(v)}</td>`;
+    }).join('');
+    tbody.appendChild(tr);
+  });
+  if(!rows.length)tbody.innerHTML='<tr><td colspan="'+(d.cols.length+(d.kind==='customs'?1:0))+'">—</td></tr>';
+
+  // 合计
+  if(['customs','booking','authorize'].includes(d.kind)){
+    $('pTotalsBox').style.display='none';
+    $('pWords').style.display='none';
+  } else if(d.kind==='contract'){
+    const sub=subtotalTotal();
+    $('pTotalsBox').style.display='';
+    $('pTotals').innerHTML=`
+      <tr><td class="k">Goods Value</td><td class="v">${fmt(sub)}</td></tr>
+      <tr class="grand"><td class="k">TOTAL</td><td class="v">${fmt(sub)}</td></tr>`;
+    $('pWords').style.display='';
+    $('pWords').textContent=amountWords(sub,code);
+  } else if(d.kind==='money'){
+    $('pTotalsBox').style.display='';
+    const freight=num($('freight').value),ins=num($('insurance').value),other=num($('otherFee').value),disc=num($('discount').value);
+    const total=subtotal+freight+ins+other-disc;
+    $('pTotals').innerHTML=`
+      <tr><td class="k">Subtotal</td><td class="v">${fmt(subtotal)}</td></tr>
+      <tr><td class="k">Freight</td><td class="v">${fmt(freight)}</td></tr>
+      <tr><td class="k">Insurance</td><td class="v">${fmt(ins)}</td></tr>
+      <tr><td class="k">Other</td><td class="v">${fmt(other)}</td></tr>
+      <tr><td class="k">Discount</td><td class="v">-${fmt(disc)}</td></tr>
+      <tr class="grand"><td class="k">TOTAL</td><td class="v">${fmt(total)}</td></tr>`;
+    $('pWords').textContent=amountWords(total,code);
+    $('pWords').style.display='';
+  }else{
+    $('pTotalsBox').style.display='';
+    const ctns=$('totalCtns').value.trim()||totalCtns;
+    $('pTotals').innerHTML=`
+      <tr><td class="k">Total Cartons</td><td class="v">${esc(ctns)}</td></tr>
+      <tr><td class="k">Total Quantity</td><td class="v">${totalQty}</td></tr>
+      <tr><td class="k">Total N.W.</td><td class="v">${totalNw.toFixed(2)} kg</td></tr>
+      <tr><td class="k">Total G.W.</td><td class="v">${totalGw.toFixed(2)} kg</td></tr>
+      <tr class="grand"><td class="k">Total CBM</td><td class="v">${totalCbm.toFixed(3)}</td></tr>`;
+    $('pWords').style.display='none';
+  }
+
+  // 银行
+  const bank=[]; const ben=$('bankBeneficiary').value.trim()||name;
+  bank.push('Beneficiary: '+ben);
+  if($('bankName').value.trim())bank.push('Bank: '+$('bankName').value.trim());
+  if($('bankAddr').value.trim())bank.push('Bank Address: '+$('bankAddr').value.trim());
+  if($('bankAccount').value.trim())bank.push('Account No.: '+$('bankAccount').value.trim());
+  if($('bankSwift').value.trim())bank.push('SWIFT Code: '+$('bankSwift').value.trim());
+  if($('bankExtra').value.trim())bank.push($('bankExtra').value.trim());
+  bank.push('Currency: '+code);
+  $('pBank').textContent=bank.join('\n');
+  const showBank=d.showBank&&($('bankName').value.trim()||$('bankAccount').value.trim());
+  $('pBankBox').style.display=showBank?'':'none';
+
+  // 自定义区块：订舱要求 / 报关委托声明 / 合同条款 + 双方签章
+  const cbox = $('pCustom');
+  cbox.innerHTML = '';
+  const sellerParty = esc(name).replace(/\n/g,'<br>');
+  const buyerParty = esc($('buyerName').value.trim()||'—');
+  if(d.kind==='booking'){
+    cbox.innerHTML = `<div class="sec"><h4>Booking Requirements / 订舱要求</h4><div class="clause">${esc($('notes').value.trim()||d.notes).replace(/\n/g,'<br>')}</div></div>`;
+  } else if(d.kind==='authorize'){
+    const g=(id)=>esc(($(id)?$(id).value.trim():'')||'—');
+    cbox.innerHTML = `
+      <div class="sec">
+        <h4>Entrusted Matters / 委托事项</h4>
+        <div class="clause">${g('auItems').replace(/\n/g,'<br>')}</div>
+        <div class="clause" style="margin-top:5px"><b>随附资料：</b>${g('auDocs')}</div>
+      </div>
+      <div class="sec"><h4>Declaration / 声明</h4><div class="clause">${esc($('declaration').value.trim()||d.decl)}</div></div>
+      <div class="dual-sign">
+        <div class="box"><div class="lbl">委托方（盖章）PRINCIPAL</div><div class="co">${sellerParty}</div></div>
+        <div class="box"><div class="lbl">受托方（盖章）AUTHORIZED AGENT</div><div class="co">${buyerParty}</div></div>
+      </div>`;
+  } else if(d.kind==='contract'){
+    const g=(id)=>esc(($(id)?$(id).value.trim():'')||'—');
+    const sub=subtotalTotal();
+    cbox.innerHTML = `
+      <div class="sec">
+        <h4>Terms and Conditions / 合同条款</h4>
+        <div class="clause"><b>1. Commodity &amp; Specification:</b> ${esc(rows.map(r=>r.desc).filter(Boolean).join('; ')||'—')}</div>
+        <div class="clause"><b>2. Quantity:</b> ${totalQty} ${esc(rows[0]&&rows[0].unit||'PCS')}</div>
+        <div class="clause"><b>3. Unit Price &amp; Total Value:</b> ${fmt(sub)} (SAY ${amountWords(sub,code).replace(/^SAY /,'')})</div>
+        <div class="clause"><b>4. Price Terms:</b> ${esc($('incoterms').value.trim()||'—')} ${esc($('destination').value.trim())}</div>
+        <div class="clause"><b>5. Payment:</b> ${esc($('payment').value.trim()||'—')}</div>
+        <div class="clause"><b>6. Shipment:</b> ${esc($('shipVia').value.trim()||'—')}，${g('ctShipment')}</div>
+        <div class="clause"><b>7. Packing:</b> Export standard packing, suitable for long-distance sea transportation.</div>
+        <div class="clause"><b>8. Insurance:</b> ${g('ctInsurance')}</div>
+        <div class="clause"><b>9. Inspection:</b> ${g('ctInspection')}</div>
+        <div class="clause"><b>10. Force Majeure:</b> Neither party shall be liable for failure to perform due to Force Majeure.</div>
+        <div class="clause"><b>11. Arbitration:</b> ${g('ctArbitration')}</div>
+        <div class="clause"><b>12. Governing Law:</b> ${g('ctLaw')}</div>
+        <div class="clause"><b>13. Copies:</b> This Contract is made in ${g('ctCopies')} originals.</div>
+        ${g('ctRemark')!=='—'?`<div class="clause"><b>14. Remarks:</b> ${g('ctRemark')}</div>`:''}
+      </div>
+      <div class="dual-sign">
+        <div class="box"><div class="lbl">卖方 SELLER</div><div class="co">${sellerParty}</div></div>
+        <div class="box"><div class="lbl">买方 BUYER</div><div class="co">${buyerParty}</div></div>
+      </div>`;
+  }
+
+  // 备注/声明/签名/印章
+  $('pNotes').textContent = ['customs','contract','booking'].includes(d.kind) ? '' : ($('notes').value.trim()||d.notes);
+  $('pNotes').style.display = ['customs','contract','booking'].includes(d.kind) ? 'none' : '';
+  $('pDecl').style.display = ['authorize','contract'].includes(d.kind) ? 'none' : '';
+  $('pDecl').textContent=$('declaration').value.trim()||d.decl;
+  const sn=$('signName').value.trim(), st=$('signTitle').value.trim();
+  $('pSign').textContent=(sn||'[Signature]')+(st?'\n'+st:'');
+  $('pSignLbl').textContent=d.signLbl;
+  const img=$('pStamp');
+  if(stampData){img.src=stampData;img.style.display='block';$('stampState').textContent='已上传印章';}
+  else{img.style.display='none';$('stampState').textContent='未上传印章';}
+
+  // 水印
+  const wm=$('watermark').value.trim();
+  $('wmText').textContent=wm; $('wmBox').style.display=wm?'flex':'none';
+
+  // 页脚
+  const now=new Date();
+  $('pFooterLeft').textContent='Generated by '+name;
+  $('pFooterRight').textContent='Page 1 / 1 · '+fmtDate(iso(now));
+
+  // 显隐
+  document.querySelectorAll('.validity-fld').forEach(el=>{el.style.display=d.showValid?'flex':'none';});
+  document.querySelectorAll('.bank-fields').forEach(el=>{el.style.display=(d.showBank?'block':'none');});
+}
+
+/* ============ 示例 ============ */
+function sample(){
+  const d=cfg();
+  const base={
+    docDate:iso(today),currency:'USD',validUntil:addDays(30),
+    incoterms:'FOB Shenzhen',payment:'30% T/T deposit, balance before shipment',shipVia:'Sea freight',leadTime:'25–30 days after deposit',
+    sellerName:'YOUR COMPANY NAME',sellerNameCn:'你的公司名称',
+    sellerAddr:'Your Company Address\nCity, Country',
+    sellerContact:'Tel: +00 000 0000 0000\nEmail: sales@yourcompany.com\nWeb: www.yourcompany.com',
+    sellerTax:'Your Tax ID',sellerRep:'Your Name / Sales Manager',
+    buyerName:'ABC Trading LLC',buyerContact:'Mr. John Smith',
+    buyerAddr:'1234 Market Street, Suite 500, Los Angeles, CA 90015, USA',
+    buyerComm:'Tel: +1-213-555-0199\nEmail: purchasing@example.com',
+    consignee:'',destination:'Los Angeles, USA',
+    freight:'120.00',insurance:'35.00',otherFee:'0',discount:'0',
+    bankBeneficiary:'YOUR COMPANY NAME',bankName:'Your Bank Name, Branch',
+    bankAccount:'0000 0000 0000 0000',bankSwift:'XXXXXXXX',bankAddr:'Bank Address, City, Country',bankExtra:'',
+    notes:d.notes,declaration:d.decl,signName:'Your Name',signTitle:'Sales Manager',watermark:'',
+    totalCtns:'',containerNo:'CSNU1234567 / B/L SZLA20261208',pol:'Shenzhen, China',pod:'Los Angeles, USA',
+  };
+  if(d.kind==='booking'){
+    Object.assign(base,{
+      bkCarrier:'COSCO SHIPPING',bkVessel:'COSCO SHIPPING / V.012E',
+      bkEtd:addDays(10),bkEta:addDays(28),bkPol:'Shenzhen, China',bkPod:'Los Angeles, USA',
+      bkContainer:'1 × 40HQ',bkSoNo:'SO-20261208-001',
+      bkDemand:'1. 需 40HQ 高柜，柜内加固。\n2. 截关日前 3 天提供装箱单。\n3. 目的港免柜期 14 天。',
+    });
+    base.rows=[
+      {desc:'Wireless Bluetooth Speaker, Model X5',hs:'8518.22.00',qty:200,unit:'PCS',ctns:20,gw:135,cbm:1.2},
+      {desc:'USB-C Fast Charging Cable 1m',hs:'8544.42.90',qty:500,unit:'PCS',ctns:10,gw:52,cbm:0.35},
+    ];
+  } else if(d.kind==='authorize'){
+    Object.assign(base,{
+      auDeclNo:'CD2026120800001',auPeriod:'2026-12-08 至 2026-12-31',auPort:'深圳蛇口',auTradeType:'一般贸易',
+      auItems:'1. 代理申报\n2. 配合查验\n3. 代缴税费\n4. 办理放行',
+      auDocs:'商业发票、装箱单、外贸合同、报关单、报关委托书、订舱确认书',
+    });
+    base.rows=[
+      {desc:'Wireless Bluetooth Speaker, Model X5',hs:'8518220000',qty:200,unit:'PCS',price:12.50},
+      {desc:'USB-C Fast Charging Cable 1m',hs:'8544429000',qty:500,unit:'PCS',price:1.35},
+    ];
+  } else if(d.kind==='contract'){
+    Object.assign(base,{
+      ctPlace:'Shenzhen, China',ctShipment:'Before 2026-12-30',ctInsurance:'Seller covers 110% of invoice value against All Risks',
+      ctInspection:'Certificate of quality issued by the manufacturer at loading port',
+      ctArbitration:'Shenzhen Court of International Arbitration (SCIA)',ctCopies:'2',ctLaw:'Laws of the People\'s Republic of China',ctRemark:'',
+      incoterms:'FOB Shenzhen',payment:'30% T/T deposit, balance before shipment',destination:'Los Angeles, USA',
+    });
+    base.rows=[
+      {desc:'Wireless Bluetooth Speaker, Model X5',hs:'8518.22.00',qty:200,unit:'PCS',price:12.50},
+      {desc:'USB-C Fast Charging Cable 1m',hs:'8544.42.90',qty:500,unit:'PCS',price:1.35},
+      {desc:'Packaging & Logo Printing Service',hs:'',qty:1,unit:'LOT',price:180.00},
+    ];
+  } else if(d.kind==='customs'){
+    Object.assign(base,{
+      cdNo:'CD2026120800001',cdCustoms:'深圳海关',cdDeclareDate:iso(today),cdRecordNo:'',
+      cdVessel:'COSCO SHIPPING / V.012E',cdBillNo:'COSU1234567890',cdSupervise:'一般贸易 (0110)',cdNature:'一般征税 (101)',
+      cdLicense:'',cdContract:'CT-2026-1208',cdTradeCountry:'美国',cdDestCountry:'美国',cdDestPort:'LOS ANGELES',
+      cdLeavePort:'深圳蛇口',cdPackKind:'Cartons / 纸箱',cdPackages:'32',cdGrossWt:'197.00',cdNetWt:'173.00',
+      cdDealTerms:'FOB',cdFreightText:'USD 120（运费）',cdInsuranceText:'USD 35（保费）',cdMiscText:'',
+      cdSource:'深圳',cdBroker:'深圳市XX报关有限公司',cdDeclarant:'张三',
+      cdAttached:'发票 INV-20261208-01；装箱单 PL-20261208-01；合同 CT-2026-1208；报关委托书',
+      notes:'唛头：ABC / LOS ANGELES / C/NO. 1-32\n备注：无',
+    });
+    base.rows=[
+      {desc:'Wireless Bluetooth Speaker, Model X5',hs:'8518220000',qty:200,unit:'PCS',price:12.50,origin:'中国',finaldest:'美国',exem:'照章征税'},
+      {desc:'USB-C Fast Charging Cable 1m',hs:'8544429000',qty:500,unit:'PCS',price:1.35,origin:'中国',finaldest:'美国',exem:'照章征税'},
+      {desc:'Packaging & Logo Printing Service',hs:'',qty:1,unit:'LOT',price:180.00,origin:'中国',finaldest:'美国',exem:'照章征税'},
+    ];
+  } else if(d.kind==='packing'){
+    base.rows=[
+      {desc:'Wireless Bluetooth Speaker, Model X5\nColor: Black / White',hs:'8518.22.00',qty:200,unit:'PCS',ctns:20,nw:120,gw:135,cbm:1.2},
+      {desc:'USB-C Fast Charging Cable 1m',hs:'8544.42.90',qty:500,unit:'PCS',ctns:10,nw:45,gw:52,cbm:0.35},
+      {desc:'Packaging & Logo Printing Service',hs:'',qty:1,unit:'LOT',ctns:2,nw:8,gw:10,cbm:0.05},
+    ];
+  }else if(docIsPo()){
+    base.rows=[
+      {desc:'Wireless Bluetooth Speaker, Model X5',item:'SPK-X5-BK',qty:200,unit:'PCS',price:12.50,delivery:'2026-12-30'},
+      {desc:'USB-C Fast Charging Cable 1m',item:'CBL-USBC-1M',qty:500,unit:'PCS',price:1.35,delivery:'2026-12-30'},
+    ];
+  }else{
+    base.rows=[
+      {desc:'Wireless Bluetooth Speaker, Model X5\nColor: Black / White, 20W output',hs:'8518.22.00',qty:200,unit:'PCS',price:12.50,lead:'25 days'},
+      {desc:'USB-C Fast Charging Cable 1m, Nylon Braided',hs:'8544.42.90',qty:500,unit:'PCS',price:1.35,lead:'25 days'},
+      {desc:'Packaging & Logo Printing Service',hs:'',qty:1,unit:'LOT',price:180.00,lead:'30 days'},
+    ];
+  }
+  setForm(base);
+  $('docNo').value=d.prefix+'-'+iso(today).replace(/-/g,'')+'-01';
+  update();
+}
+function docIsPo(){return document.body.dataset.doc==='po';}
+function docIsCustoms(){return document.body.dataset.doc==='customs';}
+
+/* ============ 汇率 ============ */
+function fillFx(){
+  const opts=Object.keys(SYM).map(k=>`<option value="${k}">${k}</option>`).join('');
+  $('fxFrom').innerHTML=opts;$('fxTo').innerHTML=opts;
+  $('fxFrom').value='USD';$('fxTo').value='CNY';
+}
+function doFx(){
+  const a=num($('fxAmount').value),r=num($('fxRate').value);
+  const out=a*r;
+  $('fxOut').textContent=a?(money(a)+' '+$('fxFrom').value+' × '+r+' = '+money(out)+' '+$('fxTo').value):'—';
+}
+
+/* ============ 草稿管理 ============ */
+const DRAFT_KEY='ft_drafts_v2';
+function getDrafts(){try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||'[]')}catch(e){return[]}}
+function setDrafts(a){localStorage.setItem(DRAFT_KEY,JSON.stringify(a.slice(0,30)))}
+function saveDraft(){
+  const name=prompt('草稿名称（如：客户A-12月订单）','草稿 '+new Date().toLocaleString());
+  if(!name)return;
+  const data=getForm(); data.stamp='';
+  const list=getDrafts(); list.unshift({name,at:Date.now(),data}); setDrafts(list); alert('已保存：'+name);
+}
+function openDrafts(){
+  const list=getDrafts();
+  if(!list.length)return alert('还没有草稿。先点「存草稿」。');
+  const idx=prompt('输入序号载入，输入 d+序号删除：\n\n'+list.map((x,i)=>`${i+1}. ${x.name}（${new Date(x.at).toLocaleString()}）`).join('\n'));
+  if(!idx)return;
+  const m=String(idx).trim().match(/^(d)?(\d+)$/i);
+  if(!m)return alert('格式不对');
+  const i=+m[2]-1; if(!list[i])return alert('序号不存在');
+  if(m[1]){ if(confirm('删除草稿「'+list[i].name+'」？')){list.splice(i,1);setDrafts(list);alert('已删除');} return; }
+  setForm(list[i].data); alert('已载入：'+list[i].name);
+}
+
+/* ============ 资料库 ============ */
+function libKey(type){return 'ft_lib_'+type;}
+function getLib(type){try{return JSON.parse(localStorage.getItem(libKey(type))||'[]')}catch(e){return[]}}
+function setLib(type,arr){localStorage.setItem(libKey(type),JSON.stringify(arr.slice(0,50)))}
+function refreshLibSelects(){
+  ['seller','buyer','items'].forEach(type=>{
+    const sel=document.querySelector(`[data-lib-select="${type}"]`); if(!sel)return;
+    sel.innerHTML=getLib(type).map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('')||'<option value="">（空）</option>';
+  });
+}
+function saveLib(type){
+  const name=prompt('名称（如：客户A / 常用音箱清单）'); if(!name)return;
+  let data;
+  if(type==='seller')data=Object.assign({name},sellerNameValue());
+  if(type==='buyer')data={name,buyerName:$('buyerName').value,buyerContact:$('buyerContact').value,buyerAddr:$('buyerAddr').value,buyerComm:$('buyerComm').value,consignee:$('consignee').value,destination:$('destination').value};
+  if(type==='items')data={name,rows:rows.map(r=>({...r}))};
+  const list=getLib(type); list.unshift(data); setLib(type,list); refreshLibSelects(); alert('已保存：'+name);
+}
+function sellerNameValue(){return {sellerName:$('sellerName').value,sellerNameCn:$('sellerNameCn').value,sellerAddr:$('sellerAddr').value,sellerContact:$('sellerContact').value,sellerTax:$('sellerTax').value,sellerRep:$('sellerRep').value};}
+function loadLib(type){
+  const sel=document.querySelector(`[data-lib-select="${type}"]`); if(!sel||sel.value==='')return alert('没有可载入的记录');
+  const item=getLib(type)[+sel.value]; if(!item)return;
+  if(type==='seller'){['sellerName','sellerNameCn','sellerAddr','sellerContact','sellerTax','sellerRep'].forEach(k=>{$(k).value=item[k]||'';});}
+  if(type==='buyer'){['buyerName','buyerContact','buyerAddr','buyerComm','consignee','destination'].forEach(k=>{$(k).value=item[k]||'';});}
+  if(type==='items'){rows=(item.rows||[]).map(r=>Object.assign(blankRow(),r)); renderRows();}
+  update(); alert('已载入：'+item.name);
+}
+function delLib(type){
+  const sel=document.querySelector(`[data-lib-select="${type}"]`); if(!sel||sel.value==='')return;
+  const list=getLib(type); const name=list[+sel.value]?.name;
+  if(confirm('删除「'+name+'」？')){list.splice(+sel.value,1);setLib(type,list);refreshLibSelects();}
+}
+
+/* ============ 事件绑定 ============ */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-doc]');if(!b)return;switchDoc(b.dataset.doc,true);});
+$('btnAddRow').addEventListener('click',()=>{rows.push(blankRow());renderRows();update();});
+$('btnPdf').addEventListener('click',()=>{update();setTimeout(()=>window.print(),80);});
+$('btnSample').addEventListener('click',sample);
+$('btnClear').addEventListener('click',()=>{
+  if(!confirm('清空所有内容？'))return;
+  FIELDS.forEach(k=>{const el=$(k);if(el)el.value='';});
+  stampData='';rows=[blankRow()];$('currency').value='USD';$('docDate').value=iso(today);$('validUntil').value=addDays(30);
+  renderRows();switchDoc(document.body.dataset.doc,true);update();
+});
+$('btnNewNo').addEventListener('click',()=>{
+  const d=cfg();const m=$('docNo').value.match(/-(\d+)$/);
+  const n=m?String(+m[1]+1).padStart(2,'0'):'01';
+  $('docNo').value=d.prefix+'-'+iso(today).replace(/-/g,'')+'-'+n;update();
+});
+$('btnSaveDraft').addEventListener('click',saveDraft);
+$('btnDrafts').addEventListener('click',openDrafts);
+$('btnFx').addEventListener('click',doFx);
+$('btnFxNote').addEventListener('click',()=>{
+  doFx();const t=$('fxOut').textContent;if(!t||t==='—')return alert('先换算');
+  const curNotes=$('notes').value.trim();
+  $('notes').value=(curNotes?curNotes+'\n':'')+'Exchange rate reference: '+t;
+  update();
+});
+$('stampFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{stampData=rd.result;update();};rd.readAsDataURL(f);
+});
+$('btnClearStamp').addEventListener('click',()=>{stampData='';$('stampFile').value='';update();});
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.dataset.saveLib)saveLib(t.dataset.saveLib);
+  if(t.dataset.loadLib)loadLib(t.dataset.loadLib);
+  if(t.dataset.delLib)delLib(t.dataset.delLib);
+});
+document.querySelectorAll('.editor input,.editor textarea,.editor select').forEach(el=>{el.addEventListener('input',()=>update());el.addEventListener('change',()=>update());});
+document.querySelectorAll('.validity-fld').forEach(el=>el.querySelector('input').addEventListener('change',()=>update()));
+
+/* ============ 初始化 ============ */
+fillFx();refreshLibSelects();
+$('docDate').value=iso(today);$('validUntil').value=addDays(30);
+rows=[blankRow()];renderHead();renderRows();
+const qp=new URLSearchParams(location.search);const qd=qp.get('doc');
+if(qd&&DOC[qd])switchDoc(qd,true);else switchDoc('commercial',true);
+if(qp.get('demo')==='1')sample();else update();
+})();
+</script>
+
+<script>
+(function(){
+  function initAccordion(){
+    var cards = [].slice.call(document.querySelectorAll('#formCards .card'));
+    cards.forEach(function(card, i){
+      var h = card.querySelector('h3');
+      if (!h || h.dataset.acc) return;
+      h.dataset.acc = '1';
+      h.addEventListener('click', function(){ card.classList.toggle('collapsed'); });
+      var hidden = card.classList.contains('booking-only') || card.classList.contains('authorize-only') ||
+                   card.classList.contains('contract-only') || card.classList.contains('customs-only');
+      var visible = !hidden && getComputedStyle(card).display !== 'none';
+      if (i > 0 || !visible) card.classList.add('collapsed');
+    });
+  }
+  function expandFirstVisible(){
+    var cards = [].slice.call(document.querySelectorAll('#formCards .card'));
+    for (var i = 0; i < cards.length; i++) {
+      if (getComputedStyle(cards[i]).display !== 'none') { cards[i].classList.remove('collapsed'); return; }
+    }
+  }
+  function bindSide(){
+    var d = document.getElementById('btnDownloadSide');
+    var p = document.getElementById('btnPdfSide');
+    if (d) d.addEventListener('click', function(){ var b=document.getElementById('btnDownload'); if(b) b.click(); });
+    if (p) p.addEventListener('click', function(){ var b=document.getElementById('btnPdf'); if(b) b.click(); });
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    initAccordion(); bindSide();
+    document.querySelectorAll('#tabs button').forEach(function(b){
+      b.addEventListener('click', function(){ setTimeout(function(){ initAccordion(); expandFirstVisible(); }, 30); });
+    });
+  });
+  window.__accordion = { init: initAccordion, expand: expandFirstVisible };
+})();
+</script>
+
+<div class="tool-info">
+  <div class="ti-card">
+    <h2>使用说明</h2>
+    <p class="ti-sub">三步生成一套单证，不用安装、不用注册，数据只保存在本机</p>
+    <div class="ti-steps">
+      <div class="ti-step"><i>1</i><b>选择单据类型</b><p>顶部 9 个标签切换：商业发票 / 形式发票 / 报价单 / 装箱单 / 采购订单 / 报关单 / 订舱委托书 / 报关委托书 / 外贸合同。</p></div>
+      <div class="ti-step"><i>2</i><b>填写信息</b><p>按区块填写：单据信息 → 卖方 → 买方 → 货物明细 → 合计 → 银行 → 备注签章。卖方可存为常用资料，下次一键回填。</p></div>
+      <div class="ti-step"><i>3</i><b>下载 / 打印 PDF</b><p>点「直接下载 PDF」得到 A4 文件；或点「打印 / 另存为 PDF」用浏览器打印，文字可复制。</p></div>
+    </div>
+  </div>
+  <div class="ti-card">
+    <h2>9 种单据说明</h2>
+    <p class="ti-sub">每种单据的用途与编号前缀，按需选择</p>
+    <div class="ti-docs">
+          <div class="ti-doc"><b>商业发票<em>INV-</em></b><span>出货结汇、清关用，含银行信息</span></div>
+          <div class="ti-doc"><b>形式发票<em>PI-</em></b><span>预付款、办证、开信用证前使用</span></div>
+          <div class="ti-doc"><b>报价单<em>QT-</em></b><span>报价谈判，含有效期与交货期</span></div>
+          <div class="ti-doc"><b>装箱单<em>PL-</em></b><span>箱数 / 净重 / 毛重 / CBM 自动汇总</span></div>
+          <div class="ti-doc"><b>采购订单<em>PO-</em></b><span>买方向供应商下单，含交货日期</span></div>
+          <div class="ti-doc"><b>出口报关单<em>CD-</em></b><span>报关资料整理，非官方申报单</span></div>
+          <div class="ti-doc"><b>订舱委托书<em>BK-</em></b><span>向货代 / 船公司订舱，含船名航次</span></div>
+          <div class="ti-doc"><b>报关委托书<em>AUTH-</em></b><span>委托报关行办理报关，双方签章</span></div>
+          <div class="ti-doc"><b>外贸合同<em>SC-</em></b><span>中英对照 13 条条款，双方签章</span></div>
+    </div>
+  </div>
+  <div class="ti-card">
+    <h2>常见问题</h2>
+    <p class="ti-sub">点开查看答案</p>
+    <div class="ti-faq">
+      <details><summary>数据会上传到服务器吗？</summary><p>不会。所有计算与 PDF 生成都在浏览器本地完成，草稿和常用资料只存在本机浏览器，换电脑或清缓存会丢失。</p></details>
+      <details><summary>「直接下载 PDF」和「打印 / 另存为 PDF」有什么区别？</summary><p>直接下载是图片版 PDF，排版固定，约 120–500KB；打印版是文字版 PDF，文字可复制可搜索，约 120–210KB。两种排版一致。</p></details>
+      <details><summary>报关单能直接拿去报关吗？</summary><p>不能。本模板用于资料整理与报关行沟通，正式申报以中国国际贸易单一窗口或报关行回执数据为准，监管方式、征免性质与商品编号需按实际货物核对。</p></details>
+      <details><summary>为什么外贸合同是 2 页？</summary><p>合同包含 13 条条款与双方签章区，内容较多，2 页属正常；其余 8 种单据均为 1 页 A4。</p></details>
+      <details><summary>手机能用吗？</summary><p>可以。手机端表单自动单列、预览在下方；正式制作建议用电脑 Chrome 或 Edge，操作更方便。</p></details>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var paper = document.getElementById('paper');
+  function toast(msg){
+    var t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;z-index:99999';
+    document.body.appendChild(t);
+    setTimeout(function(){ t.remove(); }, 1800);
+  }
+  var copyBtn = document.getElementById('btnCopySummary');
+  if (copyBtn) copyBtn.addEventListener('click', function(){
+    var text = paper ? paper.innerText : '';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ toast('✅ 已复制单据摘要'); }).catch(function(){ var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.left='-9999px'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); toast('✅ 已复制单据摘要'); });
+    } else {
+      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('✅ 已复制单据摘要');
+    }
+  });
+  var imgBtn = document.getElementById('btnSaveImage');
+  if (imgBtn) imgBtn.addEventListener('click', function(){
+    if (!paper) return;
+    var load = function(){
+      if (window.html2canvas) return Promise.resolve();
+      return new Promise(function(resolve, reject){
+        var s = document.createElement('script');
+        s.src = './assets/html2canvas.min.js';
+        s.onload = resolve;
+        s.onerror = function(){ s.src = '/assets/html2canvas.min.js'; s.onerror = reject; };
+        document.head.appendChild(s);
+      });
+    };
+    var prevZoom = paper.style.zoom;
+    var docNo = (document.getElementById('docNo') && document.getElementById('docNo').value) || 'doc';
+    paper.style.zoom = '1';
+    load().then(function(){
+      window.html2canvas(paper, { scale: 2, backgroundColor: '#ffffff' }).then(function(canvas){
+        paper.style.zoom = prevZoom;
+        var a = document.createElement('a');
+        a.download = docNo + '.png';
+        a.href = canvas.toDataURL('image/png');
+        document.body.appendChild(a); a.click(); a.remove();
+        toast('✅ 已保存图片');
+      }).catch(function(){ paper.style.zoom = prevZoom; toast('图片生成失败，请截图保存'); });
+    }).catch(function(){ paper.style.zoom = prevZoom; toast('图片组件加载失败，请截图保存'); });
+  });
+})();
+</script>
+</body>
+</html>
